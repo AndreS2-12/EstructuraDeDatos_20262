@@ -14,7 +14,6 @@ import momento1y2.planificacionacademica.estructuras.GestorColaEspera;
 
 import momento1y2.planificacionacademica.excepciones.EstudianteNoEncontradoException;
 import momento1y2.planificacionacademica.excepciones.PreRequisitoNoAprobadoException;
-import momento1y2.planificacionacademica.excepciones.ColaDeEsperaVaciaException;
 
 public class InscripcionService {
 
@@ -32,7 +31,7 @@ public class InscripcionService {
         }
 
         // Inscribir un estudiante en una materia
-        public void inscribirEstudiante(
+        public boolean inscribirEstudiante(
                         String idEstudiante,
                         String codigoMateria)
                         throws EstudianteNoEncontradoException,
@@ -49,10 +48,12 @@ public class InscripcionService {
 
                 if (materia == null) {
                         System.out.println("La materia no existe.");
-                        return;
+                        return false;
                 }
 
                 // Evitar inscripciones duplicadas
+                boolean inscripcionActiva = false;
+
                 for (Inscripcion inscripcion : inscripciones) {
 
                         if (inscripcion.getEstudianteId().equals(idEstudiante)
@@ -60,10 +61,15 @@ public class InscripcionService {
                                         && (inscripcion.getEstado() == EstadoInscripcion.INSCRITA
                                                         || inscripcion.getEstado() == EstadoInscripcion.EN_ESPERA)) {
 
-                                System.out.println(
-                                                "El estudiante ya tiene una inscripción activa.");
-                                return;
+                                inscripcionActiva = true;
+                                break;
                         }
+                }
+
+                if (inscripcionActiva) {
+                        System.out.println(
+                                        "El estudiante ya tiene una inscripción activa.");
+                        return false;
                 }
 
                 // Validar prerrequisitos
@@ -78,13 +84,12 @@ public class InscripcionService {
                 }
 
                 // Crear la inscripción
-                // Se envían los tres argumentos que exige el constructor de Inscripcion
                 Inscripcion nuevaInscripcion = new Inscripcion(
                                 idEstudiante,
                                 codigoMateria,
                                 estudiante.getSemestre());
 
-                // Crear gestor conectado a la cola de esta materia
+                // Conectar el gestor con la cola de la materia
                 GestorColaEspera gestorCola = new GestorColaEspera(materia.getColaEspera());
 
                 // Verificar disponibilidad de cupos
@@ -100,6 +105,7 @@ public class InscripcionService {
                 } else {
 
                         gestorCola.agregarEstudiante(idEstudiante);
+
                         nuevaInscripcion.setEstado(EstadoInscripcion.EN_ESPERA);
 
                         System.out.println(
@@ -108,6 +114,8 @@ public class InscripcionService {
                 }
 
                 inscripciones.add(nuevaInscripcion);
+
+                return true;
         }
 
         // Cancelar una inscripción
@@ -115,6 +123,16 @@ public class InscripcionService {
                         String idEstudiante,
                         String codigoMateria) {
 
+                Materia materia = gestorMaterias.buscarMateria(codigoMateria);
+
+                if (materia == null) {
+                        System.out.println("La materia no existe.");
+                        return;
+                }
+
+                Inscripcion inscripcionEncontrada = null;
+
+                // Buscar la inscripción activa
                 for (Inscripcion inscripcion : inscripciones) {
 
                         if (inscripcion.getEstudianteId().equals(idEstudiante)
@@ -122,83 +140,78 @@ public class InscripcionService {
                                         && (inscripcion.getEstado() == EstadoInscripcion.INSCRITA
                                                         || inscripcion.getEstado() == EstadoInscripcion.EN_ESPERA)) {
 
-                                Materia materia = gestorMaterias.buscarMateria(codigoMateria);
-
-                                if (materia == null) {
-                                        System.out.println("La materia no existe.");
-                                        return;
-                                }
-
-                                // Gestor conectado a la cola de la materia
-                                GestorColaEspera gestorCola = new GestorColaEspera(materia.getColaEspera());
-
-                                // Si el estudiante estaba en espera
-                                if (inscripcion.getEstado() == EstadoInscripcion.EN_ESPERA) {
-
-                                        gestorCola.eliminarEstudiante(idEstudiante);
-                                        inscripcion.setEstado(EstadoInscripcion.CANCELADA);
-
-                                        System.out.println(
-                                                        "Inscripción en lista de espera cancelada.");
-
-                                } else {
-
-                                        // Si el estudiante estaba inscrito
-                                        materia.getEstudiantesInscritos().remove(idEstudiante);
-                                        inscripcion.setEstado(EstadoInscripcion.CANCELADA);
-
-                                        System.out.println(
-                                                        "Inscripción cancelada correctamente.");
-
-                                        // Asignar el cupo al siguiente estudiante
-                                        while (!gestorCola.estaVacia()) {
-
-                                                String siguienteEstudiante;
-
-                                                try {
-                                                        siguienteEstudiante = gestorCola.atenderSiguiente();
-
-                                                } catch (ColaDeEsperaVaciaException e) {
-                                                        break;
-                                                }
-
-                                                Inscripcion siguienteInscripcion = null;
-
-                                                for (Inscripcion i : inscripciones) {
-
-                                                        if (i.getEstudianteId().equals(siguienteEstudiante)
-                                                                        && i.getCodigoMateria().equals(codigoMateria)
-                                                                        && i.getEstado() == EstadoInscripcion.EN_ESPERA) {
-
-                                                                siguienteInscripcion = i;
-                                                                break;
-                                                        }
-                                                }
-
-                                                // Si la inscripción sigue siendo válida
-                                                if (siguienteInscripcion != null) {
-
-                                                        siguienteInscripcion.setEstado(
-                                                                        EstadoInscripcion.INSCRITA);
-
-                                                        materia.getEstudiantesInscritos()
-                                                                        .add(siguienteEstudiante);
-
-                                                        System.out.println(
-                                                                        "Se asignó el cupo al estudiante: "
-                                                                                        + siguienteEstudiante);
-
-                                                        break;
-                                                }
-                                        }
-                                }
-
-                                return;
+                                inscripcionEncontrada = inscripcion;
+                                break;
                         }
                 }
 
-                System.out.println(
-                                "No se encontró una inscripción activa para cancelar.");
+                if (inscripcionEncontrada == null) {
+                        System.out.println(
+                                        "No se encontró una inscripción activa.");
+                        return;
+                }
+
+                // Si estaba en lista de espera
+                if (inscripcionEncontrada.getEstado() == EstadoInscripcion.EN_ESPERA) {
+
+                        GestorColaEspera gestorCola = new GestorColaEspera(materia.getColaEspera());
+
+                        gestorCola.eliminarEstudiante(idEstudiante);
+
+                        inscripcionEncontrada.setEstado(
+                                        EstadoInscripcion.CANCELADA);
+
+                        System.out.println(
+                                        "Inscripción en lista de espera cancelada.");
+
+                        return;
+                }
+
+                // Si estaba inscrito, liberar el cupo
+                materia.getEstudiantesInscritos().remove(idEstudiante);
+
+                inscripcionEncontrada.setEstado(
+                                EstadoInscripcion.CANCELADA);
+
+                System.out.println("Inscripción cancelada correctamente.");
+
+                // Atender al primer estudiante de la cola
+                GestorColaEspera gestorCola = new GestorColaEspera(materia.getColaEspera());
+
+                if (!gestorCola.estaVacia()) {
+
+                        try {
+
+                                String siguienteEstudiante = gestorCola.atenderSiguiente();
+
+                                materia.getEstudiantesInscritos().add(
+                                                siguienteEstudiante);
+
+                                // Actualizar el estado de su inscripción
+                                for (Inscripcion inscripcion : inscripciones) {
+
+                                        if (inscripcion.getEstudianteId()
+                                                        .equals(siguienteEstudiante)
+                                                        && inscripcion.getCodigoMateria()
+                                                                        .equals(codigoMateria)
+                                                        && inscripcion.getEstado() == EstadoInscripcion.EN_ESPERA) {
+
+                                                inscripcion.setEstado(
+                                                                EstadoInscripcion.INSCRITA);
+
+                                                break;
+                                        }
+                                }
+
+                                System.out.println(
+                                                "Cupo asignado automáticamente al estudiante: "
+                                                                + siguienteEstudiante);
+
+                        } catch (momento1y2.planificacionacademica.excepciones.ColaDeEsperaVaciaException e) {
+
+                                System.out.println(e.getMessage());
+                        }
+                }
         }
 
         // Consultar todas las inscripciones

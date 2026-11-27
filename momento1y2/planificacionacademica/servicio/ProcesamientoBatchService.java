@@ -1,4 +1,3 @@
-
 package momento1y2.planificacionacademica.servicio;
 
 import java.io.BufferedReader;
@@ -117,20 +116,35 @@ public class ProcesamientoBatchService {
 
             try {
 
-                servicio.inscribirEstudiante(
+                boolean resultado = servicio.inscribirEstudiante(
                     solicitud.getIdEstudiante(),
                     solicitud.getCodigoMateria()
                 );
 
-                exitosas++;
+                if (resultado) {
 
-                System.out.println(
-                    "[" + numero + "] "
-                    + solicitud.getIdEstudiante()
-                    + " -> "
-                    + solicitud.getCodigoMateria()
-                    + " -> Exitosa"
-                );
+                    exitosas++;
+
+                    System.out.println(
+                        "[" + numero + "] "
+                        + solicitud.getIdEstudiante()
+                        + " -> "
+                        + solicitud.getCodigoMateria()
+                        + " -> Exitosa"
+                    );
+
+                } else {
+
+                    fallidas++;
+
+                    System.out.println(
+                        "[" + numero + "] "
+                        + solicitud.getIdEstudiante()
+                        + " -> "
+                        + solicitud.getCodigoMateria()
+                        + " -> Fallida: solicitud no realizada."
+                    );
+                }
 
             } catch (EstudianteNoEncontradoException |
                      PreRequisitoNoAprobadoException e) {

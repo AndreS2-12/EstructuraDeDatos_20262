@@ -24,25 +24,25 @@ public class RegistroNotas {
 
         if (semestre < 1 || semestre > 10) {
             throw new IllegalArgumentException(
-                "El semestre debe estar entre 1 y 10."
+                    "El semestre debe estar entre 1 y 10."
             );
         }
 
         if (posicionMateria < 0 || posicionMateria >= 20) {
             throw new IllegalArgumentException(
-                "La posición debe estar entre 0 y 19."
+                    "La posición debe estar entre 0 y 19."
             );
         }
 
         if (codigoMateria == null || codigoMateria.isBlank()) {
             throw new IllegalArgumentException(
-                "El código de materia no puede estar vacío."
+                    "El código de materia no puede estar vacío."
             );
         }
 
         if (nota == null || nota < 0 || nota > 5) {
             throw new IllegalArgumentException(
-                "La nota debe estar entre 0 y 5."
+                    "La nota debe estar entre 0 y 5."
             );
         }
 
@@ -57,7 +57,7 @@ public class RegistroNotas {
 
         if (semestre < 1 || semestre > 10) {
             throw new IllegalArgumentException(
-                "El semestre debe estar entre 1 y 10."
+                    "El semestre debe estar entre 1 y 10."
             );
         }
 
@@ -76,7 +76,7 @@ public class RegistroNotas {
 
         if (cantidad == 0) {
             throw new IllegalStateException(
-                "No hay notas registradas en ese semestre."
+                    "No hay notas registradas en ese semestre."
             );
         }
 
@@ -102,7 +102,7 @@ public class RegistroNotas {
 
         if (cantidad == 0) {
             throw new IllegalStateException(
-                "No hay notas registradas."
+                    "No hay notas registradas."
             );
         }
 
@@ -125,9 +125,9 @@ public class RegistroNotas {
                 if (nota != null && nota < 3.0) {
 
                     System.out.println(
-                        "Semestre: " + (i + 1)
-                        + " | Materia: " + codigosMaterias[i][j]
-                        + " | Nota: " + nota
+                            "Semestre: " + (i + 1)
+                            + " | Materia: " + codigosMaterias[i][j]
+                            + " | Nota: " + nota
                     );
 
                     hayReprobadas = true;
@@ -138,5 +138,63 @@ public class RegistroNotas {
         if (!hayReprobadas) {
             System.out.println("No hay materias reprobadas.");
         }
+    }
+
+    // Mostrar el historial académico completo.
+    public void mostrarHistorialAcademico() {
+
+        System.out.println("\n===== HISTORIAL ACADEMICO =====");
+
+        boolean hayNotas = false;
+
+        for (int i = 0; i < 10; i++) {
+
+            boolean hayNotasSemestre = false;
+
+            for (int j = 0; j < 20; j++) {
+
+                if (notas[i][j] != null) {
+                    hayNotasSemestre = true;
+                    hayNotas = true;
+                }
+            }
+
+            if (hayNotasSemestre) {
+
+                System.out.println("\nSemestre " + (i + 1) + ":");
+
+                for (int j = 0; j < 20; j++) {
+
+                    if (notas[i][j] != null) {
+
+                        System.out.println(
+                                codigosMaterias[i][j]
+                                + ": " + notas[i][j]
+                        );
+                    }
+                }
+
+                System.out.printf(
+                        "Promedio del semestre: %.2f%n",
+                        calcularPromedioSemestre(i + 1)
+                );
+            }
+        }
+
+        if (!hayNotas) {
+
+            System.out.println(
+                    "El estudiante todavía no tiene notas registradas."
+            );
+
+            return;
+        }
+
+        System.out.printf(
+                "%nPromedio acumulado: %.2f%n",
+                calcularPromedioAcumulado()
+        );
+
+        mostrarMateriasReprobadas();
     }
 }

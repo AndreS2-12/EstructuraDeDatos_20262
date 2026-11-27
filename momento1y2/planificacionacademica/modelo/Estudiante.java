@@ -22,22 +22,27 @@ public class Estudiante extends Persona {
         this.registroNotas = new RegistroNotas();
     }
 
+    // Obtener el semestre del estudiante
     public int getSemestre() {
         return semestre;
     }
 
+    // Modificar el semestre del estudiante
     public void setSemestre(int semestre) {
         this.semestre = semestre;
     }
 
+    // Obtener el historial de materias
     public LinkedList<String> getHistorialMaterias() {
         return historialMaterias;
     }
 
+    // Obtener el registro de notas
     public RegistroNotas getRegistroNotas() {
         return registroNotas;
     }
 
+    // Registrar una nota en el historial académico
     public void registrarNota(
             int semestre,
             int posicionMateria,
@@ -52,12 +57,24 @@ public class Estudiante extends Persona {
         );
     }
 
+    // Mostrar la información general del estudiante
     @Override
     public void mostrarInformacion() {
 
+        System.out.println("\n===== INFORMACION DEL ESTUDIANTE =====");
         System.out.println("Nombre: " + getNombre());
         System.out.println("ID: " + getId());
         System.out.println("Email: " + getEmail());
         System.out.println("Semestre: " + semestre);
+    }
+
+    // Mostrar el historial académico completo
+    public void mostrarHistorialAcademico() {
+
+        System.out.println("\n===== HISTORIAL ACADEMICO =====");
+        System.out.println("Estudiante: " + getNombre());
+        System.out.println("ID: " + getId());
+
+        registroNotas.mostrarHistorialAcademico();
     }
 }
